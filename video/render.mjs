@@ -5,13 +5,15 @@ import * as fontkit from 'fontkit';
 import {readFileSync,mkdirSync,mkdtempSync,rmSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {tmpdir} from 'node:os';
+import {tmpdir,homedir} from 'node:os';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {writeSoundtrack} from './soundtrack.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url)),root=resolve(here,'..');
-const W=1920,H=1080,fps=30;
+// --vertical renders the 15 s cut as a 1080×1920 portrait film with its own layouts.
+const VERTICAL=process.argv.includes('--vertical');
+const W=VERTICAL?1080:1920,H=VERTICAL?1920:1080,fps=30;
 const C={bg:'#F4F7FC',ink:'#0F1A2E',body:'#2B3650',muted:'#5A6782',faint:'#8A96AD',line:'#DCE3EF',card:'#FFFFFF',
  blue:'#1D73FF',blueDeep:'#0B4FD1',pale:'#E8F0FF',teal:'#14A89F',red:'#D2345A',paleRed:'#FDE8EE',green:'#16935A',paleGreen:'#E3F6EB',
  lime:'#E4FF5C',dark:'#0C1529',darkLine:'#24314D',gray:'#C9D3E6'};
@@ -115,7 +117,6 @@ function hook(u){
  if(u>1.7)term+=T(bar,132,634,21,C.green.replace('16935A','4BD48A'),'mono')+T(`[${String(Math.round(prog*100)).padStart(3)}%]`,1060,634,21,'#8090B0','mono','right');
  if(u>2.95)term+=T('445 snapshots passed.',132,690,21,'#9FB0CF','mono');
  if(u>3.05)term+=T('3448 passed, 3 skipped, 4 xfailed, 1 xpassed in 292.80s',132,734,21,'#5BE39A','monoBold');
- if(u>3.1)term+=G(R(132,780,250,52,'#123826',10)+T('EXIT 0  ·  ALL GREEN',150,814,19,'#5BE39A','monoBold'),inn(u,3.1,.3));
  out+=rise(term,u,.35,30);
  // report card
  let rep=card(1150,488,674,400,'#FFFFFF','#FFFFFF',20)+T('DEFECT REPORT  ·  LOCALIZATION RECALL',1186,540,18,C.muted,'mono');
@@ -214,15 +215,15 @@ function authoring(u){
 }
 function replay(u){
  let out=chrome()+heading(u,'02 / TASK 1 · TEST AUTHORING',[['Fail',C.red],[' before the fix. ',C.ink],['Pass',C.green],[' after it.',C.ink]],'The evaluator replays every submitted test on two snapshots.');
- out+=rise(pill('test_additional_leaflet_path_options_survive[pane]',960,368,{fill:'#FFFFFF',color:C.ink,font:'mono',size:20,h:46,align:'center',stroke:C.line}).svg,u,.4,12);
+ out+=rise(pill('test_additional_leaflet_path_options_survive',960,368,{fill:'#FFFFFF',color:C.ink,font:'mono',size:20,h:46,align:'center',stroke:C.line}).svg,u,.4,12);
  const p=inn(u,.8,.6);
  out+=G(`<path d="M960 414V444M500 444H1420M500 444V470M1420 444V470" stroke="#AFC0DA" stroke-width="2" fill="none"/>`,p);
  const term=(x,label,lines,verdict,ok,d)=>{let t=R(x,470,824,290,C.dark,18,'filter="url(#shadow)"')+T(label,x+32,512,17,'#7FB4FF','mono')+R(x,530,824,1.5,C.darkLine);
   lines.forEach(([s,col],i)=>{if(u>d+.3+i*.35)t+=T(s,x+32,578+i*42,20,col,'mono');});
   if(u>d+1.6){const q=inn(u,d+1.6,.35);t+=G(R(x+824-210,486,178,46,ok?'#123826':'#3A1424',10)+(ok?check(x+824-182,509,12,'#3DD68C','#0C1529'):cross(x+824-182,509,12,'#FF6B8B','#0C1529'))+T(ok?'PASSED':'FAILED',x+824-160,517,21,ok?'#5BE39A':'#FF8FA8','monoBold'),q,0,0,.9+.1*q,x+824-121,509);}
   return t;};
- out+=rise(term(96,'DEFECTIVE SNAPSHOT',[['$ pytest test_path_unit.py -k pane','#E6ECF8'],['F','#FF8FA8'],["E   KeyError: 'pane'",'#FF8FA8'],['1 failed','#FF8FA8']],'FAIL',false,1.0),u,1.0,24);
- out+=rise(term(1000,'REPAIRED SNAPSHOT',[['$ pytest test_path_unit.py -k pane','#E6ECF8'],['.','#5BE39A'],['','#5BE39A'],['1 passed','#5BE39A']],'PASS',true,2.0),u,2.0,24);
+ out+=rise(term(96,'DEFECTIVE SNAPSHOT',[['assert path_options(**{key: value})[normalized] == value','#E6ECF8'],["key='pane'  value='customPane'  normalized='pane'",'#9FB0CF'],['',''],["KeyError: 'pane'",'#FF8FA8']],'FAIL',false,1.0),u,1.0,24);
+ out+=rise(term(1000,'REPAIRED SNAPSHOT',[['assert path_options(**{key: value})[normalized] == value','#E6ECF8'],["key='pane'  value='customPane'  normalized='pane'",'#9FB0CF'],['',''],['pass','#5BE39A']],'PASS',true,2.0),u,2.0,24);
  const metrics=[['HP','Head Pass','passes on repaired code'],['F2P','Fail-to-Pass','fails before, passes after'],['EC','Entry Coverage','target functionality executed'],['CFG','Change Coverage','reference fix lines executed']];
  metrics.forEach(([k,n,d],i)=>{const x=96+i*438,hot=k==='F2P'&&u>5;let m=R(x,786,416,96,hot?C.blue:'#FFFFFF',14,`stroke="${hot?C.blue:C.line}" stroke-width="1.5"`)+T(k,x+24,846,34,hot?'#FFFFFF':C.blue,'bold')+T(n,x+120,826,20,hot?'#FFFFFF':C.ink,'semibold')+T(d,x+120,856,18,hot?'#DCE8FF':C.muted);out+=rise(m,u,3.6+i*.18,16);});
  return out+source('Paper · Appendix C · Defective: KeyError: \'pane\' · Repaired: pass · F2P: yes');
@@ -289,7 +290,7 @@ function decouple(u){
   out+=G(R(x0+col*(cs+gap),y0+row*(cs+gap),cs,cs,[C.gray,C.blue,C.red][cat],7),p,0,0,.6+.4*p,x0+col*(cs+gap)+cs/2,y0+row*(cs+gap)+cs/2);}
  const lg=[[C.blue,'24.17%','fail, then pass (F2P)'],[C.gray,'67.44%','pass on both snapshots'],[C.red,'8.39%','fail on repaired code']];
  lg.forEach(([c,v,l],i)=>{const y=432+i*140;out+=slide(R(1546,y-22,16,16,c,4)+T(v,1574,y,34,c===C.gray?C.ink:c,'bold')+T(l,1574,y+34,18,C.muted),u,3.8+i*.25,20);});
- return out+source('Paper · Table 3 and Sec. 5.1 · 500 evaluations across five systems');
+ return out+source('Paper · Table 3 (seven-agent means) · Sec. 3.2 (grid: 500 evaluations, five systems)');
 }
 function coverage(u){
  let out=chrome()+heading(u,'05 / FINDING 1',[['Coverage',C.blue],[' is not detection.',C.ink]],'F2P per model, using only instances where tests cover 80–100% of the fix');
@@ -308,7 +309,7 @@ function localize(u){
  bars.forEach(([k,v],i)=>{const x=150+i*280,g=clamp((u-.6-i*.35)/1.1),h=420*v/100*ease(g);
   out+=G(R(x,base-h,190,h,i?'url(#barBlueV)':'url(#barInkV)',10)+T(count(v,g)+'%',x+95,base-h-18,38,i?C.blue:C.ink,'bold','center')+T(k,x+95,base+34,18,C.muted,'mono','center'),inn(u,.5+i*.35,.3));});
  out+=G(`<path d="M340 ${base-330}C390 ${base-360} 400 ${base-300} 430 ${base-260}" stroke="${C.red}" stroke-width="2.5" fill="none" stroke-dasharray="5 6"/>`+R(392,base-404,150,40,C.paleRed,10)+T('−26.81 pts',467,base-377,20,C.red,'bold','center'),inn(u,2.0,.4));
- const st=[['33–49%','of distinct reference bugs are fully localized',C.blue],['2–8%','of bugs that span multiple files',C.red]];
+ const st=[['33–49%','of distinct reference bugs are localized',C.blue],['2–8%','of bugs that span multiple files',C.red]];
  st.forEach(([v,l,c],i)=>{const y=470+i*210;out+=slide(R(1110,y-70,714,1.5,C.line)+T(v,1110,y+40,96,c,'bold')+T(l,1110,y+86,24,C.muted),u,2.4+i*.4,30);});
  return out+source('Paper · Table 3 and Table 5 · Distinct bug localization');
 }
@@ -334,31 +335,126 @@ function ending(u){
  return out;
 }
 
+// ---------- portrait scenes (--vertical) ----------
+const VM=72,VW=936; // margin and content width
+const fit=(lines,size,font='bold',max=VW)=>Math.min(size,size*max/Math.max(...lines.map(l=>measure(l,size,font))));
+function vChrome(dark=false){return T('SpecEngineeringBench',VM,112,30,dark?'#FFFFFF':C.ink,'semibold')+img(dark?twWhite:tw,W-VM-230,78,230,55)+R(VM,150,VW,1.5,dark?'#FFFFFF3A':C.line);}
+const vSource=(s,dark=false)=>T(s,VM,1885,17,dark?'#FFFFFFAA':C.faint,'mono');
+function vHeading(u,kicker,lines,sub){
+ const size=fit(lines.map(l=>l.map(([x])=>x).join('')),84);
+ let out=rise(T(kicker,VM,250,24,C.blue,'mono'),u,.05,14);
+ lines.forEach((parts,i)=>out+=rise(rich(parts,VM,350+i*size*1.18,size,'bold'),u,.15+i*.08,22));
+ if(sub)out+=rise(T(sub,VM,350+(lines.length-1)*size*1.18+72,32,C.muted),u,.32,16);
+ return out;
+}
+function vHook(u){
+ let out=R(0,0,W,H,'url(#blueGrad)')+R(0,0,W,H,'url(#dotsWhite)')+vChrome(true);
+ const sz=fit(['3,448 tests','Zero defects'],128);
+ out+=rise(T('00 / THE PROBLEM',VM,250,24,C.lime,'mono'),u,.05,14);
+ out+=rise(T('3,448 tests',VM,390,sz,'#FFFFFF','bold')+T('passed.',VM,390+sz*1.02,sz,'#FFFFFF','bold'),u,.2,26);
+ out+=rise(T('Zero defects',VM,690,sz,C.lime,'bold')+T('located.',VM,690+sz*1.02,sz,C.lime,'bold'),u,3.1,26);
+ let term=R(VM,890,VW,360,C.dark,20,'filter="url(#shadowDark)"')+dots(VM+34,924)+T('textual / episode-0001',W/2,931,18,'#8090B0','mono','center');
+ const cmd='$ env -u NO_COLOR TERM=xterm-256color python -m pytest -q',n=Math.floor(clamp((u-.6)/1.0)*cmd.length);
+ term+=T(cmd.slice(0,n),VM+34,992,20,'#E6ECF8','mono');
+ const prog=clamp((u-1.7)/1.2);
+ if(u>1.7)term+=T('.'.repeat(Math.floor(prog*50)),VM+34,1040,20,'#4BD48A','mono')+T(`[${String(Math.round(prog*100)).padStart(3)}%]`,VM+VW-34,1040,20,'#8090B0','mono','right');
+ if(u>2.95)term+=T('445 snapshots passed.',VM+34,1100,20,'#9FB0CF','mono');
+ if(u>3.05)term+=T('3448 passed, 3 skipped, 4 xfailed, 1 xpassed in 292.80s',VM+34,1146,20,'#5BE39A','monoBold');
+ out+=rise(term,u,.35,30);
+ let rep=card(VM,1300,VW,380,'#FFFFFF','#FFFFFF',20)+T('DEFECT REPORT  ·  LOCALIZATION RECALL',VM+36,1356,20,C.muted,'mono');
+ ['File','Function','Hunk'].forEach((k,i)=>{const y=1392+i*90,p=inn(u,3.5+i*.25,.4);
+  rep+=G(R(VM+36,y,VW-72,72,C.paleRed,12)+T(k,VM+66,y+47,30,C.ink,'semibold')+T('0.00%',VM+VW-66,y+49,38,C.red,'bold','right'),p,0,10*(1-p));});
+ out+=rise(rep,u,3.3,30);
+ return out+vSource('Paper · Case 3 · Textual · GPT-5.6-Sol, repository-provided tests',true);
+}
+function vTitle(u){
+ let out=vChrome()+rise(T('SOFTWARE ENGINEERING / BENCHMARK',VM,250,24,C.blue,'mono'),u,.05,12);
+ const p=inn(u,.15,.8);out+=G(img(wordmark,56,300,968,324),p,0,24*(1-p));
+ const q=['Can an AI agent test a release','from its requirements?'],qs=fit(q,56);
+ out+=rise(T(q[0],VM,760,qs,C.ink,'bold')+T(q[1],VM,760+qs*1.25,qs,C.blue,'bold'),u,.9,18);
+ [[100,'benchmark instances'],[78,'Python repositories'],[531,'recorded defects'],[16,'application categories']].forEach(([v,l],i)=>{
+  const x=VM+(i%2)*486,y=950+Math.floor(i/2)*290,g=clamp((u-1.0-i*.15)/1.2);
+  out+=rise(R(x,y,450,2,C.line)+R(x,y,450*ease(g),2,C.blue)+T(String(Math.round(v*ease(g))),x,y+130,120,C.blue,'bold')+T(l,x,y+184,30,C.muted),u,.95+i*.15,16);});
+ return out;
+}
+function vDecouple(u){
+ let out=vChrome()+vHeading(u,'05 / FINDING 1',[[['Tests ',C.ink],['run',C.blue],['.',C.ink]],[['Defects stay ',C.ink],['hidden',C.blue],['.',C.ink]]],'Mean over seven agents');
+ [['HEAD PASS RATE',91.47,C.ink,'url(#barInk)'],['FAIL-TO-PASS RATE',26.36,C.blue,'url(#barBlue)']].forEach(([k,v,col,grad],i)=>{
+  const y=640+i*300,g=clamp((u-.4-i*.4)/1.2);
+  out+=rise(T(k,VM,y,22,C.muted,'mono')+T(count(v,g)+'%',VM,y+150,150,col,'bold')+R(VM,y+186,VW,18,'#E3E8F1',9)+R(VM,y+186,VW*v/100*ease(g),18,grad,9),u,.3+i*.4,18);});
+ const x0=VM,y0=1270,cs=30,gap=6;
+ out+=rise(T('49,317 REGISTERED TESTS',x0,1240,20,C.muted,'mono'),u,1.0,10);
+ for(let k=0;k<100;k++){const col=k%10,row=Math.floor(k/10),cat=k<24?1:k<91?0:2,p=inn(u,1.2+k*.012,.25),cx=x0+col*(cs+gap),cy=y0+row*(cs+gap);
+  out+=G(R(cx,cy,cs,cs,[C.gray,C.blue,C.red][cat],6),p,0,0,.6+.4*p,cx+cs/2,cy+cs/2);}
+ [[C.blue,'24.17%','fail, then pass (F2P)'],[C.gray,'67.44%','pass on both snapshots'],[C.red,'8.39%','fail on repaired code']].forEach(([c,v,l],i)=>{
+  const y=1310+i*120;out+=slide(R(480,y-26,18,18,c,4)+T(v,512,y,44,c===C.gray?C.ink:c,'bold')+T(l,512,y+40,24,C.muted),u,2.2+i*.2,20);});
+ return out+vSource('Paper · Table 3 (seven-agent means) · Sec. 3.2 (500 evaluations)');
+}
+function vLocalize(u){
+ let out=vChrome()+vHeading(u,'05 / FINDING 2',[[['Finding the file',C.blue]],[['is the easy part.',C.ink]]],'Mean localization recall across seven agents');
+ const base=1110;out+=G(R(VM,base,VW,2,C.line),inn(u,.3));
+ [['FILE',78.11],['FUNCTION',51.29],['HUNK',51.88]].forEach(([k,v],i)=>{const x=110+i*310,g=clamp((u-.5-i*.3)/1.0),h=420*v/100*ease(g);
+  out+=G(R(x,base-h,240,h,i?'url(#barBlueV)':'url(#barInkV)',12)+T(count(v,g)+'%',x+120,base-h-20,46,i?C.blue:C.ink,'bold','center')+T(k,x+120,base+44,22,C.muted,'mono','center'),inn(u,.4+i*.3,.3));});
+ out+=G(`<path d="M356 ${base-322}C392 ${base-330} 404 ${base-290} 414 ${base-218}" stroke="${C.red}" stroke-width="3" fill="none" stroke-dasharray="6 7"/>`+R(372,base-412,180,46,C.paleRed,10)+T('−26.81 pts',462,base-381,24,C.red,'bold','center'),inn(u,1.7,.4));
+ [['33–49%','of distinct reference bugs are localized',C.blue],['2–8%','of bugs that span multiple files',C.red]].forEach(([v,l,c],i)=>{const y=1240+i*230;
+  out+=slide(R(VM,y,VW,1.5,C.line)+T(v,VM,y+118,110,c,'bold')+T(l,VM,y+170,30,C.muted),u,1.9+i*.3,30);});
+ return out+vSource('Paper · Table 3 and Table 5 · Distinct bug localization');
+}
+function vEnding(u){
+ let out=R(0,0,W,H,C.bg);
+ const p=inn(u,.1,.9);out+=G(img(wordmark,56,520,968,324),p,0,0,.96+.04*p,W/2,682);
+ const tl=['From product requirements','to reproducible defects.'],ts=fit(tl,54,'semibold');
+ out+=rise(T(tl[0],W/2,960,ts,C.ink,'semibold','center')+T(tl[1],W/2,960+ts*1.3,ts,C.ink,'semibold','center'),u,.6,16);
+ const url='tokenwave-ai.github.io/SpecEngineeringBench-Page',uw=measure(url,26,'mono')+64;
+ out+=rise(R(W/2-uw/2,1120,uw,66,C.dark,33)+T(url,W/2,1163,26,'#FFFFFF','mono','center'),u,1.0,14);
+ ['Paper','Code','Data'].forEach((s,i)=>out+=rise(pill(s,W/2+(i-1)*170,1236,{size:26,h:54,fill:'#FFFFFF',color:C.blue,stroke:C.line,align:'center'}).svg,u,1.4+i*.12,10));
+ out+=rise(img(tw,W/2-150,1380,300,72),u,1.9,10);
+ return out;
+}
+
 // ---------- timeline ----------
-const scenes=[
+// --short renders a 15 s cut that replays slices of the same scenes faster: each entry is
+// [seconds on screen, scene, scene-time offset, playback speed].
+const SHORT=VERTICAL||process.argv.includes('--short');
+const FADE=SHORT?.18:.45; // outgoing-scene fade; fast cuts need a shorter overlap
+const scenes=VERTICAL?[
+ [3,vHook,2.4,1.0],[3,vTitle,.6,1.0],[3,vDecouple,.8,1.0],[3,vLocalize,.3,1.0],[3,vEnding,0,1.0]
+]:SHORT?[
+ [3,hook,2.4,1.0],[3,title,.6,1.0],[3,decouple,.8,1.15],[3,localize,.3,1.0],[3,ending,0,1.0]
+]:[
  [6,hook],[6,title],[8,setting],[6,bugs],[8,authoring],[8,replay],[6,report],[4,results],[10,leaderboard],[8,decouple],[6,coverage],[8,localize],[6,authored],[6,ending]
 ];
-let acc=0;const timeline=scenes.map(([d,fn])=>{const s={start:acc,end:acc+d,fn};acc+=d;return s;});
+let acc=0;const timeline=scenes.map(([d,fn,from=0,speed=1])=>{const s={start:acc,end:acc+d,fn,from,speed};acc+=d;return s;});
 const duration=acc;
-const captions=[
- [.4,5.8,'A passing test suite can still miss every bug.'],
- [6.6,11.8,'SpecEngineeringBench: testing a real release from its requirements.'],
- [12.6,19.8,'Agents get a PRD, an unrepaired repository and a ready Docker runtime.'],
- [20.4,25.8,'Each snapshot hides 4–15 coexisting defects.'],
- [26.6,33.8,'Task 1: turn written requirements into concrete assertions.'],
- [34.6,41.8,'A test counts only if it fails on the buggy code and passes on the fix.'],
- [42.6,47.8,'Task 2: report each defect’s file, function and edited lines.'],
- [48.4,51.8,'We evaluate seven agents in Claude Code and Codex.'],
- [52.6,57.2,'GPT-5.6-Sol leads Fail-to-Pass at 34.09%.'],
- [57.4,61.8,'GPT-6-Astra leads localization recall at every granularity.'],
- [62.6,69.8,'91% of tests pass — only about a quarter expose a defect.'],
- [70.4,75.8,'Executing the fixed lines does not mean checking the behavior.'],
- [76.6,83.8,'Agents fully localize under half of all bugs, and almost no multi-file bugs.'],
- [84.4,89.8,'Writing tests from the PRD raises recall at every granularity.']
+// On-screen keyword stamps (replace full-sentence captions): short, bold, highlighter-style.
+const captions=SHORT?[
+ [.5,2.8,'3,448 PASSED · 0% RECALL'],
+ [3.6,5.8,'SPEC IN. BUGS OUT.'],
+ [6.9,8.8,'91% PASS · 26% CATCH'],
+ [9.9,11.8,'UNDER HALF LOCALIZED']
+]:[
+ [3.6,5.8,'3,448 PASSED · 0% RECALL'],
+ [8.0,11.8,'SPEC IN. BUGS OUT.'],
+ [14.8,19.8,'NO ISSUE · NO HINTS'],
+ [22.0,25.8,'4–15 BUGS PER SNAPSHOT'],
+ [30.0,33.8,'ASSERTIONS FROM THE SPEC'],
+ [37.5,41.8,'FAIL BEFORE · PASS AFTER'],
+ [44.6,47.8,'FILE · FUNCTION · HUNK'],
+ [49.0,51.8,'7 AGENTS · 2 TASKS'],
+ [53.5,57.2,'TOP F2P: 34.09%'],
+ [57.6,61.8,'TOP RECALL: GPT-6-ASTRA'],
+ [64.5,69.8,'91% PASS · 26% CATCH'],
+ [72.8,75.8,'COVERED, NOT CAUGHT'],
+ [79.0,83.8,'MULTI-FILE BUGS: 2–8%'],
+ [86.0,89.8,'+4.99 PTS FILE RECALL']
 ];
 function caption(t){
- for(const [a,b,s] of captions){if(t<a-.3||t>b+.3)continue;const o=clamp((t-a+.3)/.3)*clamp((b+.3-t)/.3);
-  const w=measure(s,27,'medium')+56;return G(R(960-w/2,948,w,58,'#0F1A2EE6',12)+T(s,960,986,27,'#FFFFFF','medium','center'),o,0,6*(1-o));}
+ for(const [a,b,s] of captions){const f=SHORT?.15:.3;if(t<a||t>b+f)continue;
+  const wipe=easeIO((t-a)/.28),txt=clamp((t-a-.14)/.18),out=clamp((b+f-t)/f);
+  const size=VERTICAL?Math.min(58,58*(VW-56)/measure(s,58,'bold')):54,pad=VERTICAL?28:26,h=VERTICAL?96:84;
+  const x=VERTICAL?VM:96,y=VERTICAL?1716:916,w=measure(s,size,'bold')+pad*2;
+  const box=R(x,y,w*wipe,h,C.lime,8)+R(x,y,10,h,C.ink,3);
+  return G(box+G(T(s,x+pad+4,y+h/2+size*.36,size,C.ink,'bold'),txt,6*(1-txt),0),out,0,-8*(1-out));}
  return '';
 }
 const defs=`<defs>
@@ -377,8 +473,9 @@ function frame(t,{captions:showCaptions=true}={}){
  const drift=(t*8)%32;
  let body=`<rect width="${W}" height="${H}" fill="${C.bg}"/><rect width="${W}" height="${H}" fill="url(#glow)"/><g transform="translate(${-drift} ${-drift/2})"><rect width="${W+64}" height="${H+64}" fill="url(#dots)"/></g>`;
  for(const s of timeline){
-  if(t<s.start||t>=s.end+.45)continue;
-  const u=t-s.start,out=t>=s.end?clamp(1-(t-s.end)/.45):1;
+  if(t<s.start||t>=s.end+(SHORT?0:FADE))continue;
+  // Long cut: outgoing scene cross-fades over the next one. Short cut: dip through the background so text never overlaps.
+  const u=s.from+(t-s.start)*s.speed,out=SHORT?(s.start>0?clamp((t-s.start)/.14):1)*(s.end<duration?clamp((s.end-t)/.12):1):(t>=s.end?clamp(1-(t-s.end)/FADE):1);
   body+=G(s.fn(u),easeIO(out),0,-14*(1-easeIO(out)));
  }
  if(showCaptions)body+=caption(t);
@@ -396,17 +493,17 @@ else if(stillsIndex>=0){
  for(const t of times)await sharp(frame(t)).png().toFile(resolve(dir,`frame-${String(t).padStart(5,'0')}.png`));
  console.log('Stills: '+dir+' · duration '+duration+'s');
 }else{
- const scratch=mkdtempSync(resolve(tmpdir(),'seb-video-'));const audio=resolve(scratch,'score.wav');writeSoundtrack(audio,duration);let enc;
+ const scratch=mkdtempSync(resolve(tmpdir(),'seb-video-'));const audio=resolve(scratch,'score.wav');writeSoundtrack(audio,duration,SHORT?{intro:[0,2],breakdown:[0,0],grooveB:6,outroLen:3,risers:[[1,2,.2]],impacts:[[3,.42]],hats:[6,9]}:undefined);let enc;
  try{
-  const output=resolve(here,'SpecEngineeringBench-promo.mp4');
+  const output=SHORT?resolve(homedir(),'Downloads',VERTICAL?'SpecEngineeringBench-15s-vertical.mp4':'SpecEngineeringBench-15s.mp4'):resolve(here,'SpecEngineeringBench-promo.mp4');
   enc=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pixel_format','rgba','-video_size',`${W}x${H}`,'-framerate',String(fps),'-i','pipe:0','-i',audio,
    '-c:v','libx264','-preset','medium','-crf','20','-threads','6','-pix_fmt','yuv420p','-af','loudnorm=I=-16:TP=-1.5:LRA=11','-ar','48000','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',String(duration),output],{stdio:['pipe','ignore','inherit']});
   const done=once(enc,'close');enc.stdin.on('error',e=>{if(e.code!=='EPIPE')console.error(e);});
   for(let n=0;n<duration*fps;n++){
    const raw=await sharp(frame(n/fps)).ensureAlpha().raw().toBuffer();if(!enc.stdin.write(raw))await once(enc.stdin,'drain');
-   if(n%(fps*6)===0)console.log(`Rendered ${n/fps}/${duration}s`);
+   if(n%(fps*(SHORT?3:6))===0)console.log(`Rendered ${n/fps}/${duration}s`);
   }
   enc.stdin.end();const [status]=await done;if(status!==0)throw new Error(`ffmpeg failed with status ${status}`);
-  await sharp(frame(posterTime,{captions:false})).png().toFile(resolve(here,'promo-poster.png'));console.log('Rendered '+output);
+  if(!SHORT)await sharp(frame(posterTime,{captions:false})).png().toFile(resolve(here,'promo-poster.png'));console.log('Rendered '+output);
  }finally{if(enc&&!enc.killed)enc.kill();rmSync(scratch,{recursive:true,force:true});}
 }

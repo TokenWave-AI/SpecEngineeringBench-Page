@@ -2,7 +2,7 @@
 // Bright major-key electronic bed at 120 BPM: one bar = 2 s, so every scene cut lands on a downbeat.
 import {writeFileSync} from 'node:fs';
 
-export function writeSoundtrack(path,duration=90){
+export function writeSoundtrack(path,duration=90,{intro=[0,6],breakdown=[48,52],grooveB:grooveStart=52,outroLen=6,risers=[[3,3,.22],[49.5,2.5,.2]],impacts=[[6,.42],[52,.38]],hats=[12,20,26,34,42,62,70,76]}={}){
  const rate=48000,N=Math.ceil(duration*rate);
  const L=new Float32Array(N),Rt=new Float32Array(N),send=new Float32Array(N);
  const bpm=120,beat=60/bpm,bar=beat*4;
@@ -11,7 +11,7 @@ export function writeSoundtrack(path,duration=90){
  const add=(i,v,pan=0,rev=0)=>{if(i<0||i>=N)return;L[i]+=v*(1-pan)*.5*2;Rt[i]+=v*(1+pan)*.5*2;send[i]+=v*rev;};
 
  // Sections (seconds): intro, groove A, break, groove B, outro
- const intro=[0,6],breakdown=[48,52],outro=duration-6;
+ const outro=duration-outroLen;
  const inSec=(t,[a,b])=>t>=a&&t<b;
 
  // D major: I – V – vi – IV  (D, A, Bm, G)
@@ -73,7 +73,7 @@ export function writeSoundtrack(path,duration=90){
  for(let b=0;b<bars;b++){
   const t0=b*bar,ci=b%4,chord=prog[ci],root=roots[ci];
   if(t0>=duration)break;
-  const isIntro=inSec(t0,intro),isBreak=inSec(t0,breakdown),isOut=t0>=outro,grooveB=t0>=52&&t0<outro;
+  const isIntro=inSec(t0,intro),isBreak=inSec(t0,breakdown),isOut=t0>=outro,grooveB=t0>=grooveStart&&t0<outro;
   if(isOut){ // outro: resolve to D major and ring out
    if(t0===outro){impact(outro,.5);pad(outro,duration-outro,[50,57,62,66,69,74],.03);
     [74,78,81,86].forEach((m,i)=>bell(outro+.25+i*.32,m,.07,(i-1.5)*.25,2.6));bass(outro,38,.22,3.2);}
@@ -101,9 +101,8 @@ export function writeSoundtrack(path,duration=90){
  }
 
  // transitions
- riser(3,3,.22);impact(6,.42);
- riser(49.5,2.5,.2);impact(52,.38);
- [12,20,26,34,42,62,70,76].forEach(t=>hat(t-.06,.09,true));
+ risers.forEach(([t,len,amp])=>riser(t,len,amp));impacts.forEach(([t,amp])=>impact(t,amp));
+ hats.forEach(t=>hat(t-.06,.09,true));
  riser(outro-2,2,.14);
 
  // Schroeder reverb on the send bus
